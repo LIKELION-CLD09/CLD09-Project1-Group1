@@ -17,6 +17,8 @@ import java.time.LocalDateTime;
 @JsonInclude(JsonInclude.Include.NON_NULL) // null인 필드(예: data가 없는 응답)는 JSON 출력에서 생략
 public class ApiResponse<T> {
 
+    private static final String SUCCESS_CODE = "SUCCESS"; // 성공 응답 시 사용되는 고정 코드
+
     private final boolean success;         // 요청 성공 여부 (true: 성공, false: 실패)
     private final String code;             // 비즈니스 응답 코드 (성공 시 "SUCCESS", 실패 시 ErrorCode.code)
     private final String message;          // 사용자/프론트엔드 안내 메시지
@@ -34,22 +36,22 @@ public class ApiResponse<T> {
 
     // 데이터를 포함한 기본 성공 응답 생성
     public static <T> ApiResponse<T> ok(T data) {
-        return new ApiResponse<>(true, "SUCCESS", "요청이 성공적으로 처리되었습니다.", data);
+        return new ApiResponse<>(true, SUCCESS_CODE, "요청이 성공적으로 처리되었습니다.", data);
     }
 
     // 커스텀 메시지와 데이터를 포함한 성공 응답 생성
     public static <T> ApiResponse<T> ok(String message, T data) {
-        return new ApiResponse<>(true, "SUCCESS", message, data);
+        return new ApiResponse<>(true, SUCCESS_CODE, message, data);
     }
 
     // 데이터 없이 기본 성공 응답 생성 (예: 삭제, 수정 완료 등)
     public static ApiResponse<Void> ok() {
-        return new ApiResponse<>(true, "SUCCESS", "요청이 성공적으로 처리되었습니다.", null);
+        return new ApiResponse<>(true, SUCCESS_CODE, "요청이 성공적으로 처리되었습니다.", null);
     }
 
     // 데이터 없이 커스텀 메시지만 포함한 성공 응답 생성
     public static ApiResponse<Void> okMessage(String message) {
-        return new ApiResponse<>(true, "SUCCESS", message, null);
+        return new ApiResponse<>(true, SUCCESS_CODE, message, null);
     }
 
     // ErrorCode 기반 실패 응답 생성
