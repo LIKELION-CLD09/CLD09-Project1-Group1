@@ -3,6 +3,9 @@
 # 설명: 스프링 부트 애플리케이션 설정 파일
 
 spring:
+  config:
+    import: optional:file:.env[.properties],optional:file:../.env[.properties] # 환경 변수 파일 불러오기
+
   application:
     name: accountbook
 
@@ -10,7 +13,7 @@ spring:
     driver-class-name: com.mysql.cj.jdbc.Driver
     url: jdbc:mysql://localhost:3306/accountbook?serverTimezone=Asia/Seoul
     username: root # 각자 환경에 맞게 설정
-    password: password # 각자 환경에 맞게 설정
+    password: ${DB_PASSWORD} # 각자 환경에 맞게 설정
 
   jpa:
     hibernate:
