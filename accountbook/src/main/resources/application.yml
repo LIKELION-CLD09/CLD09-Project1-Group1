@@ -16,6 +16,7 @@ spring:
     password: ${DB_PASSWORD} # 각자 환경에 맞게 설정
 
   jpa:
+    open-in-view: false # 트랜잭션 범위 밖에서 DB 커넥션 점유 방지
     hibernate:
       ddl-auto: update # 엔티티 기준으로 테이블 자동 생성/수정
     show-sql: true # SQL 쿼리 로그 출력 여부
@@ -25,3 +26,10 @@ spring:
         
 server:
     port: 8080
+
+app:
+  jwt:
+    secret: ${JWT_SECRET} # 각자 환경에 맞게 설정
+    access-token-expiration: 3600000 # 1시간 (밀리초)
+    refresh-token-expiration: 604800000 # 7일 (밀리초)
+
