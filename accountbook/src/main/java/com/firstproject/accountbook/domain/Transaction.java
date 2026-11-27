@@ -7,7 +7,7 @@ package com.firstproject.accountbook.domain;
 
 import com.firstproject.accountbook.global.entity.BaseTimeEntity;
 import jakarta.persistence.Column;
-import java.time.LocalDateTime;
+import java.time.LocalDate;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
 import jakarta.persistence.Id;
@@ -42,9 +42,12 @@ public class Transaction extends BaseTimeEntity {
     @Column(nullable = false, length = 20)
     private String type;
 
+    @Column(nullable = false, length = 20)
+    private String category;
+
     @Column(length = 255)
     private String description;
 
     @Column(nullable = false)
-    private LocalDateTime transactionDate;
+    private LocalDate transactionDate;
 }   
