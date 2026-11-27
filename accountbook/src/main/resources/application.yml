@@ -1,0 +1,25 @@
+# 작성일: 2026-11-27
+# 작성자: 최용건
+# 설명: 스프링 부트 애플리케이션 설정 파일
+
+spring:
+  application:
+    name: accountbook
+
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://localhost:3306/accountbook?serverTimezone=Asia/Seoul
+    username: root # 각자 환경에 맞게 설정
+    password: password # 각자 환경에 맞게 설정
+
+  jpa:
+    hibernate:
+      ddl-auto: update # 엔티티 기준으로 테이블 자동 생성/수정
+    show-sql: true # SQL 쿼리 로그 출력 여부
+    properties:
+      hibernate:
+        "[format_sql]": true
+        dialect: org.hibernate.dialect.MySQL8Dialect
+
+server:
+    port: 8080
