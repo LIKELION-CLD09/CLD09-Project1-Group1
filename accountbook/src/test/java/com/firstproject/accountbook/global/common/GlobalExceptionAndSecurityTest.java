@@ -3,6 +3,7 @@ package com.firstproject.accountbook.global.common;
 import com.firstproject.accountbook.domain.User;
 import com.firstproject.accountbook.domain.UserRepository;
 import com.firstproject.accountbook.global.config.SecurityConfig;
+import com.firstproject.accountbook.global.config.SwaggerConfig;
 import com.firstproject.accountbook.global.exception.BusinessException;
 import com.firstproject.accountbook.global.exception.ErrorCode;
 import com.firstproject.accountbook.global.exception.GlobalExceptionHandler;
@@ -15,7 +16,11 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springdoc.core.configuration.SpringDocConfiguration;
+import org.springdoc.core.properties.SpringDocConfigProperties;
+import org.springdoc.webmvc.core.configuration.SpringDocWebMvcConfiguration;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.autoconfigure.ImportAutoConfiguration;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
@@ -37,8 +42,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 @WebMvcTest(controllers = GlobalExceptionAndSecurityTest.TestController.class)
+// MVC 슬라이스 테스트에서 OpenAPI 문서 생성에 필요한 자동 설정을 활성화
+@ImportAutoConfiguration({SpringDocConfiguration.class, SpringDocConfigProperties.class, SpringDocWebMvcConfiguration.class})
 @Import({
         SecurityConfig.class,
+        SwaggerConfig.class,
         JwtTokenProvider.class,
         JwtAuthenticationEntryPoint.class,
         JwtAccessDeniedHandler.class,
@@ -82,6 +90,18 @@ class GlobalExceptionAndSecurityTest {
     }
 
     record SampleRequest(@NotBlank(message = "이메일은 필수입니다.") String email) {
+    }
+
+    @Test
+    @DisplayName("OpenAPI 문서에 Bearer 인증과 공개 API 접근 권한을 표시한다")
+    void openApiDescribesBearerAuthentication() throws Exception {
+        mockMvc.perform(get("/v3/api-docs"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.components.securitySchemes.bearerAuth.type").value("http"))
+                .andExpect(jsonPath("$.components.securitySchemes.bearerAuth.scheme").value("bearer"))
+                .andExpect(jsonPath("$.components.securitySchemes.bearerAuth.bearerFormat").value("JWT"))
+                .andExpect(jsonPath("$.paths['/api/protected/me'].get.security[0].bearerAuth").isArray())
+                .andExpect(jsonPath("$.paths['/api/auth/validate'].post.security").doesNotExist());
     }
 
     @Test

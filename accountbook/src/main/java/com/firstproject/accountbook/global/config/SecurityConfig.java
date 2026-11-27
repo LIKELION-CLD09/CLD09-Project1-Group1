@@ -26,10 +26,21 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
+import java.util.List;
+
 @Configuration
 @EnableWebSecurity
 @RequiredArgsConstructor
 public class SecurityConfig {
+
+    // Spring Security와 Swagger 문서가 동일하게 사용하는 인증 불필요 경로
+    static final List<String> PUBLIC_PATHS = List.of(
+            "/api/auth/**",
+            "/swagger-ui/**",
+            "/swagger-ui.html",
+            "/v3/api-docs/**",
+            "/error"
+    );
 
     private final JwtTokenProvider jwtTokenProvider;               // JWT 생성·검증 컴포넌트
     private final JwtAuthenticationEntryPoint jwtAuthenticationEntryPoint; // 인증 실패(401) 처리기
@@ -67,13 +78,7 @@ public class SecurityConfig {
                 )
                 // URL 경로별 접근 권한 설정
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(
-                                "/api/auth/**",    // 회원가입, 로그인, 토큰 재발급 등 인증 API 허용
-                                "/swagger-ui/**",  // Swagger UI 정적 리소스 허용
-                                "/swagger-ui.html",
-                                "/v3/api-docs/**", // OpenAPI 문서 엔드포인트 허용
-                                "/error"           // 스프링 기본 에러 엔드포인트 허용
-                        ).permitAll()
+                        .requestMatchers(PUBLIC_PATHS.toArray(String[]::new)).permitAll()
                         .anyRequest().authenticated() // 그 외 모든 요청은 JWT 인증 필수
                 )
                 // 서블릿 필터 중복 등록 방지를 위해 직접 생성한 JwtAuthenticationFilter를 UsernamePasswordAuthenticationFilter 앞에 배치
