@@ -39,7 +39,7 @@ public class SwaggerConfig {
                 return;
             }
             openApi.getPaths().forEach((path, pathItem) -> {
-                boolean publicPath = SecurityConfig.PUBLIC_PATHS.stream()
+                boolean publicPath = !SecurityConfig.LOGOUT_PATH.equals(path) && SecurityConfig.PUBLIC_PATHS.stream()
                         .anyMatch(pattern -> PathPatternParser.defaultInstance.parse(pattern)
                                 .matches(PathContainer.parsePath(path)));
                 if (!publicPath) {

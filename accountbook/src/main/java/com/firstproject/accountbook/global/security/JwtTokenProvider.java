@@ -22,6 +22,7 @@ import org.springframework.stereotype.Component;
 import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
 import java.util.Date;
+import java.util.UUID;
 
 @Slf4j
 @Component
@@ -64,14 +65,17 @@ public class JwtTokenProvider {
         Date now = new Date();
         Date expiry = new Date(now.getTime() + expirationMs);
 
-        return Jwts.builder()
+        var builder = Jwts.builder()
                 .subject(email)
                 .claim(CLAIM_USER_ID, userId)
                 .claim(CLAIM_TOKEN_TYPE, tokenType)
                 .issuedAt(now)
-                .expiration(expiry)
-                .signWith(secretKey)
-                .compact();
+                .expiration(expiry);
+        if (TOKEN_TYPE_REFRESH.equals(tokenType)) {
+            // 같은 초에 발급하더라도 이전 리프레시 토큰과 구분되도록 고유 ID 추가
+            builder.id(UUID.randomUUID().toString());
+        }
+        return builder.signWith(secretKey).compact();
     }
 
     // 토큰 서명 검증 후 Payload(Claims) 추출
@@ -107,6 +111,15 @@ public class JwtTokenProvider {
     public boolean isRefreshToken(String token) {
         Claims claims = parseClaims(token);
         return TOKEN_TYPE_REFRESH.equals(claims.get(CLAIM_TOKEN_TYPE, String.class));
+    }
+
+    // 서명과 만료를 검증한 뒤 리프레시 토큰에서 회원 ID 추출
+    public Long getRefreshTokenUserId(String token) {
+        Claims claims = parseClaims(token);
+        if (!TOKEN_TYPE_REFRESH.equals(claims.get(CLAIM_TOKEN_TYPE, String.class))) {
+            throw new IllegalArgumentException("Invalid refresh token type");
+        }
+        return claims.get(CLAIM_USER_ID, Long.class);
     }
 
     // 토큰에서 사용자 이메일(subject) 추출

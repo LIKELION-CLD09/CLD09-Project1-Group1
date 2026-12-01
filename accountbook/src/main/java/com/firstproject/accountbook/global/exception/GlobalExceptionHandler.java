@@ -1,9 +1,10 @@
 /*
 작성일: 2026-11-27
 작성자: 최용건
+수정일: 2026-12-01
 설명: 컨트롤러 전역에서 발생하는 예외를 가로채 일관된 ApiResponse 형식으로 변환하는 @RestControllerAdvice 핸들러.
       비즈니스 예외(BusinessException), 요청 데이터 유효성 검증 예외(@Valid), 파라미터/JSON 파싱 예외,
-      보안 예외 및 예상치 못한 서버 내부 예외를 모두 일관된 규격으로 처리한다.
+      보안 예외 및 예상치 못한 서버 내부 예외를 모두 일관된 규격으로 처리하며 비밀번호는 노출하지 않는다.
 */
 package com.firstproject.accountbook.global.exception;
 
@@ -43,7 +44,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(MethodArgumentNotValidException.class)
     protected ResponseEntity<ApiResponse<List<FieldErrorDetail>>> handleMethodArgumentNotValidException(
             MethodArgumentNotValidException e) {
-        log.warn("MethodArgumentNotValidException: {}", e.getMessage());
+        log.warn("MethodArgumentNotValidException: request validation failed"); // 입력값이 로그에 노출되지 않도록 제외
         List<FieldErrorDetail> errors = extractFieldErrors(e.getBindingResult());
         return ResponseEntity
                 .status(ErrorCode.INVALID_INPUT_VALUE.getStatus())
@@ -53,7 +54,7 @@ public class GlobalExceptionHandler {
     // @ModelAttribute / 쿼리 파라미터 바인딩 검증 실패 처리
     @ExceptionHandler(BindException.class)
     protected ResponseEntity<ApiResponse<List<FieldErrorDetail>>> handleBindException(BindException e) {
-        log.warn("BindException: {}", e.getMessage());
+        log.warn("BindException: request validation failed"); // 입력값이 로그에 노출되지 않도록 제외
         List<FieldErrorDetail> errors = extractFieldErrors(e.getBindingResult());
         return ResponseEntity
                 .status(ErrorCode.INVALID_INPUT_VALUE.getStatus())
@@ -127,12 +128,14 @@ public class GlobalExceptionHandler {
                 .body(ApiResponse.error(ErrorCode.INTERNAL_SERVER_ERROR));
     }
 
-    // BindingResult에서 필드명, 거부된 값, 오류 사유를 추출하여 리스트로 변환
+    // 필드명, 거부된 값, 오류 사유를 추출하되 비밀번호와 토큰 필드의 값은 제외
     private List<FieldErrorDetail> extractFieldErrors(BindingResult bindingResult) {
         return bindingResult.getFieldErrors().stream()
                 .map(error -> new FieldErrorDetail(
                         error.getField(),
-                        error.getRejectedValue() == null ? "" : error.getRejectedValue().toString(),
+                        error.getField().toLowerCase(java.util.Locale.ROOT).contains("password")
+                                || error.getField().toLowerCase(java.util.Locale.ROOT).contains("token")
+                                || error.getRejectedValue() == null ? "" : error.getRejectedValue().toString(),
                         error.getDefaultMessage()
                 ))
                 .toList();

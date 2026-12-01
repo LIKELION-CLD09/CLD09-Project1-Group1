@@ -33,6 +33,8 @@ import java.util.List;
 @RequiredArgsConstructor
 public class SecurityConfig {
 
+    static final String LOGOUT_PATH = "/api/auth/logout";
+
     // Spring Security와 Swagger 문서가 동일하게 사용하는 인증 불필요 경로
     static final List<String> PUBLIC_PATHS = List.of(
             "/api/auth/**",
@@ -78,6 +80,7 @@ public class SecurityConfig {
                 )
                 // URL 경로별 접근 권한 설정
                 .authorizeHttpRequests(auth -> auth
+                        .requestMatchers(LOGOUT_PATH).authenticated() // 로그아웃은 액세스 토큰 인증 필수
                         .requestMatchers(PUBLIC_PATHS.toArray(String[]::new)).permitAll()
                         .anyRequest().authenticated() // 그 외 모든 요청은 JWT 인증 필수
                 )

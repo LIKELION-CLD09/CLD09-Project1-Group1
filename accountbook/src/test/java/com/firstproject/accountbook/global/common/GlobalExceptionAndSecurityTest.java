@@ -87,6 +87,11 @@ class GlobalExceptionAndSecurityTest {
         public ApiResponse<Void> validate(@Valid @RequestBody SampleRequest request) {
             return ApiResponse.ok();
         }
+
+        @PostMapping("/api/auth/logout")
+        public ApiResponse<Void> logout() {
+            return ApiResponse.ok();
+        }
     }
 
     record SampleRequest(@NotBlank(message = "이메일은 필수입니다.") String email) {
@@ -101,6 +106,7 @@ class GlobalExceptionAndSecurityTest {
                 .andExpect(jsonPath("$.components.securitySchemes.bearerAuth.scheme").value("bearer"))
                 .andExpect(jsonPath("$.components.securitySchemes.bearerAuth.bearerFormat").value("JWT"))
                 .andExpect(jsonPath("$.paths['/api/protected/me'].get.security[0].bearerAuth").isArray())
+                .andExpect(jsonPath("$.paths['/api/auth/logout'].post.security[0].bearerAuth").isArray())
                 .andExpect(jsonPath("$.paths['/api/auth/validate'].post.security").doesNotExist());
     }
 
