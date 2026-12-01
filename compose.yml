@@ -1,0 +1,97 @@
+services:
+  # ==========================================
+  # 1. MySQL 데이터베이스 서비스
+  # ==========================================
+  mysql:
+    # Docker Hub의 MySQL 8.4 공식 이미지 사용
+    image: mysql:8.4
+
+    # 컨테이너 이름 지정
+    container_name: accountbook-mysql
+
+    # 컨테이너 종료 시 자동 재시작
+    restart: unless-stopped
+
+    # .env 파일에서 환경변수 가져오기
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      TZ: Asia/Seoul
+
+    # 한글 저장을 위한 문자 인코딩 설정
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+
+    # 로컬 PC의 3307 포트와 컨테이너의 3306 포트 연결
+    ports:
+      - "127.0.0.1:3307:3306"
+
+    # MySQL 데이터를 볼륨에 영구 저장
+    volumes:
+      - mysql-data:/var/lib/mysql
+
+    # Spring Boot와 동일한 네트워크 사용
+    networks:
+      - accountbook-net
+
+    # MySQL이 정상적으로 쿼리를 처리할 수 있는지 확인
+    healthcheck:
+      test: ["CMD-SHELL", "mysql -h 127.0.0.1 -u\"$$MYSQL_USER\" -p\"$$MYSQL_PASSWORD\" \"$$MYSQL_DATABASE\" -e 'SELECT 1'"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
+
+  # ==========================================
+  # 2. Spring Boot 백엔드 서비스
+  # ==========================================
+  backend:
+    # Spring Boot 소스코드를 기반으로 이미지 빌드
+    build:
+      context: ${BUILD_CONTEXT}
+      dockerfile: ${DOCKERFILE_PATH}
+
+    # 빌드하여 생성할 이미지 이름 및 태그
+    image: accountbook-backend:1.0
+
+    # 컨테이너 이름 지정
+    container_name: accountbook-backend
+
+    restart: unless-stopped
+
+    # 로컬 PC의 8080 포트와 컨테이너의 8080 포트 연결
+    ports:
+      - "8080:8080"
+
+    # Spring Boot의 데이터베이스 연결 환경변수 설정
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/${MYSQL_DATABASE}?serverTimezone=Asia/Seoul&characterEncoding=UTF-8&allowPublicKeyRetrieval=true&useSSL=false
+      SPRING_DATASOURCE_USERNAME: ${MYSQL_USER}
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_PASSWORD}
+      JWT_SECRET: ${JWT_SECRET}
+      TZ: Asia/Seoul
+
+    # MySQL과 동일한 네트워크 사용
+    networks:
+      - accountbook-net
+
+    # MySQL이 정상적으로 실행된 이후 Spring Boot 실행
+    depends_on:
+      mysql:
+        condition: service_healthy
+
+# ==========================================
+# 3. 데이터 영구 저장을 위한 볼륨 정의
+# ==========================================
+volumes:
+  mysql-data:
+
+# ==========================================
+# 4. 컨테이너 간 통신을 위한 네트워크 정의
+# ==========================================
+networks:
+  accountbook-net:
+    driver: bridge
