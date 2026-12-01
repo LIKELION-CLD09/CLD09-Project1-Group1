@@ -1,7 +1,7 @@
 /*
 작성일: 2026-12-01
 작성자: 최용건
-설명: 저장소를 대체한 MVC 테스트로 회원가입과 로그인 API의 응답 및 입력 검증을 확인한다.
+설명: 저장소를 대체한 MVC 테스트로 회원가입, 로그인, 재발급과 로그아웃 API를 확인한다.
 */
 package com.firstproject.accountbook.domain.auth.service;
 
@@ -10,8 +10,10 @@ import com.firstproject.accountbook.domain.account.repository.AccountRepository;
 import com.firstproject.accountbook.domain.auth.controller.AuthController;
 import com.firstproject.accountbook.domain.user.entity.User;
 import com.firstproject.accountbook.domain.user.repository.UserRepository;
+import com.firstproject.accountbook.global.common.ApiResponse;
 import com.firstproject.accountbook.global.config.SecurityConfig;
 import com.firstproject.accountbook.global.exception.GlobalExceptionHandler;
+import com.firstproject.accountbook.global.security.CustomUserDetails;
 import com.firstproject.accountbook.global.security.CustomUserDetailsService;
 import com.firstproject.accountbook.global.security.JwtAccessDeniedHandler;
 import com.firstproject.accountbook.global.security.JwtAuthenticationEntryPoint;
@@ -23,11 +25,14 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Optional;
 
@@ -36,6 +41,7 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.BDDMockito.given;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -43,7 +49,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @WebMvcTest(AuthController.class)
 @Import({AuthService.class, SignupWriter.class, SecurityConfig.class, JwtTokenProvider.class,
         JwtAuthenticationEntryPoint.class, JwtAccessDeniedHandler.class,
-        CustomUserDetailsService.class, GlobalExceptionHandler.class})
+        CustomUserDetailsService.class, GlobalExceptionHandler.class, AuthApiTest.ProtectedController.class})
 @TestPropertySource(properties = {
         "app.jwt.secret=test-jwt-secret-key-for-accountbook-project-256bit-minimum",
         "app.jwt.access-token-expiration=3600000",
@@ -54,8 +60,18 @@ class AuthApiTest {
     @Autowired private MockMvc mockMvc;
     @Autowired private PasswordEncoder passwordEncoder;
     @Autowired private JwtTokenProvider jwtTokenProvider;
+    @Autowired private CustomUserDetailsService userDetailsService;
     @MockitoBean private UserRepository userRepository;
     @MockitoBean private AccountRepository accountRepository;
+
+    // 로그아웃 후에도 액세스 토큰으로 인증되는지 확인할 테스트용 API
+    @RestController
+    static class ProtectedController {
+        @GetMapping("/api/protected/auth-test")
+        ApiResponse<String> currentUser(@AuthenticationPrincipal CustomUserDetails user) {
+            return ApiResponse.ok(user.getEmail());
+        }
+    }
 
     // 가입 성공 시 비밀번호 해시와 기본 계좌 생성 여부를 확인
     @Test
@@ -141,7 +157,7 @@ class AuthApiTest {
                 .password(passwordEncoder.encode("password123")).name("Tester")
                 .phoneNumber("010-1234-5678").build();
         given(userRepository.findByEmail(user.getEmail())).willReturn(Optional.of(user));
-        given(userRepository.findById(1L)).willReturn(Optional.of(user));
+        given(userRepository.findByIdForUpdate(1L)).willReturn(Optional.of(user));
 
         MvcResult result = mockMvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"user@example.com\",\"password\":\"password123\"}"))
@@ -168,6 +184,93 @@ class AuthApiTest {
                     .andExpect(status().isUnauthorized()).andExpect(jsonPath("$.code").value("A006"));
         }
         assertThat(user.getRefreshToken()).isNull();
+    }
+
+    // 토큰 교체, 이전 토큰 재사용 거부와 로그아웃 후 액세스 토큰 유효 여부 확인
+    @Test
+    void refreshRotatesTokenAndLogoutPreventsReuse() throws Exception {
+        User user = User.builder().id(1L).email("user@example.com").build();
+        String oldToken = jwtTokenProvider.createRefreshToken(1L, user.getEmail());
+        user.updateRefreshToken(oldToken);
+        given(userRepository.findByIdForUpdate(1L)).willReturn(Optional.of(user));
+        given(userRepository.findByEmail(user.getEmail())).willReturn(Optional.of(user));
+
+        MvcResult result = mockMvc.perform(post("/api/auth/refresh").contentType(MediaType.APPLICATION_JSON)
+                        .content(tokenJson(oldToken)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.success").value(true)).andReturn();
+        String newToken = JsonPath.read(result.getResponse().getContentAsString(), "$.data.refreshToken");
+        String access = JsonPath.read(result.getResponse().getContentAsString(), "$.data.accessToken");
+        assertThat(newToken).isNotEqualTo(oldToken).isEqualTo(user.getRefreshToken());
+        assertThat(jwtTokenProvider.isAccessToken(access)).isTrue();
+        assertThat(jwtTokenProvider.isRefreshToken(newToken)).isTrue();
+
+        for (String endpoint : new String[]{"/api/auth/refresh", "/api/auth/logout"}) {
+            mockMvc.perform(post(endpoint).contentType(MediaType.APPLICATION_JSON).content(tokenJson(oldToken)))
+                    .andExpect(status().isUnauthorized()).andExpect(jsonPath("$.code").value("A005"));
+        }
+        assertThat(user.getRefreshToken()).isEqualTo(newToken);
+        mockMvc.perform(post("/api/auth/logout").contentType(MediaType.APPLICATION_JSON).content(tokenJson(newToken)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.success").value(true));
+        assertThat(user.getRefreshToken()).isNull();
+        mockMvc.perform(post("/api/auth/refresh").contentType(MediaType.APPLICATION_JSON).content(tokenJson(newToken)))
+                .andExpect(status().isUnauthorized()).andExpect(jsonPath("$.code").value("A005"));
+        mockMvc.perform(post("/api/auth/logout").contentType(MediaType.APPLICATION_JSON).content(tokenJson(newToken)))
+                .andExpect(status().isUnauthorized()).andExpect(jsonPath("$.code").value("A005"));
+        mockMvc.perform(get("/api/protected/auth-test").header("Authorization", "Bearer " + access))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data").value(user.getEmail()));
+    }
+
+    // 재로그인 시 이전 리프레시 토큰만 교체되는지 확인
+    @Test
+    void secondLoginInvalidatesOnlyPreviousRefreshToken() throws Exception {
+        User user = User.builder().id(1L).email("user@example.com")
+                .password(passwordEncoder.encode("password123")).build();
+        given(userRepository.findByEmail(user.getEmail())).willReturn(Optional.of(user));
+        given(userRepository.findByIdForUpdate(1L)).willReturn(Optional.of(user));
+        String loginJson = "{\"email\":\"user@example.com\",\"password\":\"password123\"}";
+        String firstBody = mockMvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                        .content(loginJson)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        String secondBody = mockMvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
+                        .content(loginJson)).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+        String firstRefresh = JsonPath.read(firstBody, "$.data.refreshToken");
+        String secondRefresh = JsonPath.read(secondBody, "$.data.refreshToken");
+        String firstAccess = JsonPath.read(firstBody, "$.data.accessToken");
+        assertThat(firstRefresh).isNotEqualTo(secondRefresh);
+        mockMvc.perform(post("/api/auth/refresh").contentType(MediaType.APPLICATION_JSON).content(tokenJson(firstRefresh)))
+                .andExpect(status().isUnauthorized()).andExpect(jsonPath("$.code").value("A005"));
+        mockMvc.perform(get("/api/protected/auth-test").header("Authorization", "Bearer " + firstAccess))
+                .andExpect(status().isOk());
+    }
+
+    // 위조, 만료, 잘못된 종류와 누락된 토큰이 거부되는지 확인
+    @Test
+    void refreshAndLogoutRejectInvalidTokens() throws Exception {
+        JwtTokenProvider expiredProvider = new JwtTokenProvider(
+                "test-jwt-secret-key-for-accountbook-project-256bit-minimum",
+                3600000, -10000, userDetailsService);
+        JwtTokenProvider otherSigner = new JwtTokenProvider(
+                "another-jwt-secret-key-for-accountbook-project-256bit-minimum",
+                3600000, 604800000, userDetailsService);
+        String[] invalidTokens = {
+                "invalid.jwt.token",
+                otherSigner.createRefreshToken(1L, "user@example.com"),
+                expiredProvider.createRefreshToken(1L, "user@example.com"),
+                jwtTokenProvider.createAccessToken(1L, "user@example.com"),
+                jwtTokenProvider.createRefreshToken(2L, "missing@example.com")
+        };
+        for (String endpoint : new String[]{"/api/auth/refresh", "/api/auth/logout"}) {
+            for (String token : invalidTokens) {
+                mockMvc.perform(post(endpoint).contentType(MediaType.APPLICATION_JSON).content(tokenJson(token)))
+                        .andExpect(status().isUnauthorized()).andExpect(jsonPath("$.code").value("A005"));
+            }
+            mockMvc.perform(post(endpoint).contentType(MediaType.APPLICATION_JSON).content("{}"))
+                    .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("C001"));
+        }
+    }
+
+    // 테스트용 리프레시 토큰 요청 본문 생성
+    private String tokenJson(String token) {
+        return "{\"refreshToken\":\"" + token + "\"}";
     }
 
     // 테스트용 회원가입 요청 본문 생성

@@ -1,7 +1,7 @@
 /*
 작성일: 2026-12-01
 작성자: 최용건
-설명: 격리된 H2 데이터베이스에서 회원가입과 로그인 데이터의 저장 및 트랜잭션 롤백을 확인한다.
+설명: 격리된 H2 데이터베이스에서 인증 데이터 저장, 동시 재발급 및 트랜잭션 롤백을 확인한다.
 */
 package com.firstproject.accountbook.domain.auth.service;
 
@@ -13,12 +13,20 @@ import com.firstproject.accountbook.domain.auth.dto.SignupRequest;
 import com.firstproject.accountbook.domain.auth.dto.SignupResponse;
 import com.firstproject.accountbook.domain.user.entity.User;
 import com.firstproject.accountbook.domain.user.repository.UserRepository;
+import com.firstproject.accountbook.global.exception.BusinessException;
+import com.firstproject.accountbook.global.exception.ErrorCode;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -66,5 +74,39 @@ class AuthPersistenceTest {
         assertThatThrownBy(() -> authService.signup(request))
                 .isInstanceOf(DataIntegrityViolationException.class);
         assertThat(userRepository.existsByEmail(request.email())).isFalse();
+    }
+
+    // 같은 토큰으로 동시 재발급 시 한 번만 성공하고 로그아웃이 저장되는지 확인
+    @Test
+    void concurrentRefreshAllowsOnlyOneUseAndLogoutPersists() throws Exception {
+        SignupResponse signup = authService.signup(
+                new SignupRequest("rotation@example.com", "password123", "Tester", "01055556666"));
+        LoginResponse login = authService.login(new LoginRequest("rotation@example.com", "password123"));
+        CountDownLatch start = new CountDownLatch(1);
+        ExecutorService executor = Executors.newFixedThreadPool(2);
+        try {
+            java.util.concurrent.Callable<LoginResponse> refresh = () -> {
+                start.await();
+                try {
+                    return authService.refresh(login.refreshToken());
+                } catch (BusinessException e) {
+                    assertThat(e.getErrorCode()).isEqualTo(ErrorCode.INVALID_REFRESH_TOKEN);
+                    return null;
+                }
+            };
+            Future<LoginResponse> first = executor.submit(refresh);
+            Future<LoginResponse> second = executor.submit(refresh);
+            start.countDown();
+            LoginResponse firstResult = first.get(10, TimeUnit.SECONDS);
+            LoginResponse secondResult = second.get(10, TimeUnit.SECONDS);
+            assertThat(firstResult == null ^ secondResult == null).isTrue();
+            LoginResponse winner = firstResult != null ? firstResult : secondResult;
+            assertThat(userRepository.findById(signup.userId()).orElseThrow().getRefreshToken())
+                    .isEqualTo(winner.refreshToken()).isNotEqualTo(login.refreshToken());
+            authService.logout(winner.refreshToken());
+            assertThat(userRepository.findById(signup.userId()).orElseThrow().getRefreshToken()).isNull();
+        } finally {
+            executor.shutdownNow();
+        }
     }
 }

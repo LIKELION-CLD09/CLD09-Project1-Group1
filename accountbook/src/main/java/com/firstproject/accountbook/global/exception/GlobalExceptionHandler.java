@@ -128,12 +128,13 @@ public class GlobalExceptionHandler {
                 .body(ApiResponse.error(ErrorCode.INTERNAL_SERVER_ERROR));
     }
 
-    // 필드명, 거부된 값, 오류 사유를 추출하되 비밀번호 필드의 값은 제외
+    // 필드명, 거부된 값, 오류 사유를 추출하되 비밀번호와 토큰 필드의 값은 제외
     private List<FieldErrorDetail> extractFieldErrors(BindingResult bindingResult) {
         return bindingResult.getFieldErrors().stream()
                 .map(error -> new FieldErrorDetail(
                         error.getField(),
                         error.getField().toLowerCase(java.util.Locale.ROOT).contains("password")
+                                || error.getField().toLowerCase(java.util.Locale.ROOT).contains("token")
                                 || error.getRejectedValue() == null ? "" : error.getRejectedValue().toString(),
                         error.getDefaultMessage()
                 ))

@@ -1,7 +1,7 @@
 /*
 작성일: 2026-12-01
 작성자: 최용건
-설명: 회원가입 중복 검사와 로그인 인증을 수행하고 JWT 발급을 관리한다.
+설명: 회원가입 중복 검사와 로그인 인증을 수행하고 JWT 발급, 재발급 및 로그아웃을 관리한다.
 */
 package com.firstproject.accountbook.domain.auth.service;
 
@@ -15,6 +15,7 @@ import com.firstproject.accountbook.global.exception.BusinessException;
 import com.firstproject.accountbook.global.exception.ErrorCode;
 import com.firstproject.accountbook.global.security.CustomUserDetails;
 import com.firstproject.accountbook.global.security.JwtTokenProvider;
+import io.jsonwebtoken.JwtException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -69,11 +70,48 @@ public class AuthService {
         }
 
         CustomUserDetails principal = (CustomUserDetails) authentication.getPrincipal();
-        User user = userRepository.findById(principal.getUserId())
+        User user = userRepository.findByIdForUpdate(principal.getUserId())
                 .orElseThrow(() -> new BusinessException(ErrorCode.LOGIN_FAILED));
+        return issueTokens(user);
+    }
+
+    // 저장된 리프레시 토큰을 검증하고 두 토큰을 새로 발급
+    @Transactional
+    public LoginResponse refresh(String refreshToken) {
+        return issueTokens(findUserByRefreshToken(refreshToken));
+    }
+
+    // 현재 리프레시 토큰을 삭제하며 기존 액세스 토큰은 만료까지 유지
+    @Transactional
+    public void logout(String refreshToken) {
+        findUserByRefreshToken(refreshToken).updateRefreshToken(null);
+    }
+
+    // 토큰 서명, 만료, 종류와 저장된 토큰의 일치 여부를 확인
+    private User findUserByRefreshToken(String refreshToken) {
+        Long userId;
+        try {
+            userId = jwtTokenProvider.getRefreshTokenUserId(refreshToken);
+        } catch (JwtException | IllegalArgumentException e) {
+            throw new BusinessException(ErrorCode.INVALID_REFRESH_TOKEN);
+        }
+        if (userId == null) {
+            throw new BusinessException(ErrorCode.INVALID_REFRESH_TOKEN);
+        }
+        // 동시 재발급이나 로그아웃 시 토큰 확인과 갱신을 순서대로 처리
+        User user = userRepository.findByIdForUpdate(userId)
+                .orElseThrow(() -> new BusinessException(ErrorCode.INVALID_REFRESH_TOKEN));
+        if (!refreshToken.equals(user.getRefreshToken())) {
+            throw new BusinessException(ErrorCode.INVALID_REFRESH_TOKEN);
+        }
+        return user;
+    }
+
+    // 두 토큰을 발급하고 새 리프레시 토큰으로 기존 값을 교체
+    private LoginResponse issueTokens(User user) {
         String accessToken = jwtTokenProvider.createAccessToken(user.getId(), user.getEmail());
         String refreshToken = jwtTokenProvider.createRefreshToken(user.getId(), user.getEmail());
-        user.updateRefreshToken(refreshToken); // 트랜잭션 종료 시 변경된 토큰 반영
+        user.updateRefreshToken(refreshToken);
         return new LoginResponse(accessToken, refreshToken);
     }
 }

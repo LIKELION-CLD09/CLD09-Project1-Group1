@@ -1,12 +1,13 @@
 /*
 작성일: 2026-12-01
 작성자: 최용건
-설명: 회원가입과 로그인 요청을 검증하고 인증 서비스의 결과를 공통 응답 형식으로 반환한다.
+설명: 회원가입, 로그인, 토큰 재발급과 로그아웃 요청을 검증하고 공통 응답을 반환한다.
 */
 package com.firstproject.accountbook.domain.auth.controller;
 
 import com.firstproject.accountbook.domain.auth.dto.LoginRequest;
 import com.firstproject.accountbook.domain.auth.dto.LoginResponse;
+import com.firstproject.accountbook.domain.auth.dto.RefreshTokenRequest;
 import com.firstproject.accountbook.domain.auth.dto.SignupRequest;
 import com.firstproject.accountbook.domain.auth.dto.SignupResponse;
 import com.firstproject.accountbook.domain.auth.service.AuthService;
@@ -37,5 +38,18 @@ public class AuthController {
     @PostMapping("/login")
     public ApiResponse<LoginResponse> login(@Valid @RequestBody LoginRequest request) {
         return ApiResponse.ok(authService.login(request));
+    }
+
+    // 리프레시 토큰을 검증하고 새 액세스 토큰과 리프레시 토큰을 반환
+    @PostMapping("/refresh")
+    public ApiResponse<LoginResponse> refresh(@Valid @RequestBody RefreshTokenRequest request) {
+        return ApiResponse.ok(authService.refresh(request.refreshToken()));
+    }
+
+    // 리프레시 토큰을 삭제하여 이후 재발급을 차단
+    @PostMapping("/logout")
+    public ApiResponse<Void> logout(@Valid @RequestBody RefreshTokenRequest request) {
+        authService.logout(request.refreshToken());
+        return ApiResponse.ok();
     }
 }
