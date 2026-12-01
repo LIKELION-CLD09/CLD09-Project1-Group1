@@ -1,7 +1,7 @@
 package com.firstproject.accountbook.global.common;
 
-import com.firstproject.accountbook.domain.User;
-import com.firstproject.accountbook.domain.UserRepository;
+import com.firstproject.accountbook.domain.user.entity.User;
+import com.firstproject.accountbook.domain.user.repository.UserRepository;
 import com.firstproject.accountbook.global.config.SecurityConfig;
 import com.firstproject.accountbook.global.exception.BusinessException;
 import com.firstproject.accountbook.global.exception.ErrorCode;

@@ -5,8 +5,9 @@
       특정 계좌(Account)에 속한 수입(INCOME) 및 지출(EXPENSE) 내역(transactions 테이블)을 저장하며,
       금액, 거래 구분, 카테고리, 메모, 실제 거래 발생일을 관리한다.
 */
-package com.firstproject.accountbook.domain;
+package com.firstproject.accountbook.domain.transaction.entity;
 
+import com.firstproject.accountbook.domain.account.entity.Account;
 import com.firstproject.accountbook.global.entity.BaseTimeEntity;
 import jakarta.persistence.Column;
 import java.time.LocalDate;

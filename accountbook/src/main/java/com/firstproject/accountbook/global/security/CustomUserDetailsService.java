@@ -7,8 +7,8 @@
 */
 package com.firstproject.accountbook.global.security;
 
-import com.firstproject.accountbook.domain.User;
-import com.firstproject.accountbook.domain.UserRepository;
+import com.firstproject.accountbook.domain.user.entity.User;
+import com.firstproject.accountbook.domain.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
