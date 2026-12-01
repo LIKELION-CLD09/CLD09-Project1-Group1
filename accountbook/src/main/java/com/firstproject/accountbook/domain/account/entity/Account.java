@@ -5,8 +5,9 @@
       회원(User)이 보유한 계좌(accounts 테이블)를 나타내며, User와 다대일(N:1) 연관관계를 맺는다.
       BaseTimeEntity를 상속받아 생성일시와 수정일시를 자동으로 관리한다.
 */
-package com.firstproject.accountbook.domain;
+package com.firstproject.accountbook.domain.account.entity;
 
+import com.firstproject.accountbook.domain.user.entity.User;
 import com.firstproject.accountbook.global.entity.BaseTimeEntity;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;

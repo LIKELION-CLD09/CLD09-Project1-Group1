@@ -4,8 +4,9 @@
 설명: 유저(User) 엔티티의 데이터베이스 접근을 담당하는 Spring Data JPA 리포지토리 인터페이스.
       회원가입 시 중복 검사(이메일, 휴대폰 번호) 및 로그인/인증 시 회원 조회 기능을 제공한다.
 */
-package com.firstproject.accountbook.domain;
+package com.firstproject.accountbook.domain.user.repository;
 
+import com.firstproject.accountbook.domain.user.entity.User;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 import java.util.Optional;

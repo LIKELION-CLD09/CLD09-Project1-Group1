@@ -1,7 +1,7 @@
 package com.firstproject.accountbook.global.security;
 
-import com.firstproject.accountbook.domain.User;
-import com.firstproject.accountbook.domain.UserRepository;
+import com.firstproject.accountbook.domain.user.entity.User;
+import com.firstproject.accountbook.domain.user.repository.UserRepository;
 import io.jsonwebtoken.ExpiredJwtException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;

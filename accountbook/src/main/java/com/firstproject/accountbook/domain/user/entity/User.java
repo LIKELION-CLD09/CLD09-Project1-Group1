@@ -5,7 +5,7 @@
       서비스 가입 사용자의 인증 정보(이메일, 암호화된 비밀번호, 리프레시 토큰)와
       기본 인적사항(이름, 휴대폰 번호)을 users 테이블에 매핑한다.
 */
-package com.firstproject.accountbook.domain;
+package com.firstproject.accountbook.domain.user.entity;
 
 import com.firstproject.accountbook.global.entity.BaseTimeEntity;
 import jakarta.persistence.Entity;
