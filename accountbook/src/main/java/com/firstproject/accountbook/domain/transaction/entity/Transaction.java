@@ -10,7 +10,6 @@ package com.firstproject.accountbook.domain.transaction.entity;
 import com.firstproject.accountbook.domain.account.entity.Account;
 import com.firstproject.accountbook.global.entity.BaseTimeEntity;
 import jakarta.persistence.Column;
-import java.time.LocalDate;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
 import jakarta.persistence.Id;
