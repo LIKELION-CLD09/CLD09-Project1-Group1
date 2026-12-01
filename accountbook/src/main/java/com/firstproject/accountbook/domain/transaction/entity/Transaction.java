@@ -55,4 +55,13 @@ public class Transaction extends BaseTimeEntity {
 
     @Column(nullable = false)
     private String transactionDate; // 실제 거래 발생 일자
+
+    public void update(Long amount, String type, String category,
+                       String description, String transactionDate) {
+        this.amount = amount;
+        this.type = type;
+        this.category = category;
+        this.description = description;
+        this.transactionDate = transactionDate;
+    }
 }
