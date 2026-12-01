@@ -94,6 +94,7 @@ class AuthApiTest {
         verify(accountRepository).save(account.capture());
         assertThat(passwordEncoder.matches("password123", user.getValue().getPassword())).isTrue();
         assertThat(user.getValue().getPassword()).isNotEqualTo("password123");
+        assertThat(user.getValue().getPhoneNumber()).isEqualTo("010-1234-5678");
         assertThat(account.getValue().getUser().getId()).isEqualTo(1L);
     }
 
@@ -148,6 +149,22 @@ class AuthApiTest {
                                 + "\"name\":\"\",\"phoneNumber\":\"\"}"))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("C001"));
         verify(userRepository, never()).save(any(User.class));
+    }
+
+    // 전화번호 형식이 아닌 입력은 가입을 거부
+    @Test
+    void signupRejectsInvalidPhoneNumbers() throws Exception {
+        for (String phone : new String[]{
+                "string", "010-123-4567", "010-12345-6789", "011-1234-5678",
+                "01012345678", "010-1234-567a", "010-１２３４-５６７８", " 010-1234-5678"}) {
+            mockMvc.perform(post("/api/auth/signup").contentType(MediaType.APPLICATION_JSON)
+                            .content(signupJson("user@example.com", "password123", phone)))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.code").value("C001"))
+                    .andExpect(jsonPath("$.data[0].field").value("phoneNumber"));
+        }
+        verify(userRepository, never()).save(any(User.class));
+        verify(accountRepository, never()).save(any(Account.class));
     }
 
     // 로그인 시 토큰 종류와 회원 ID 및 저장된 리프레시 토큰을 확인
