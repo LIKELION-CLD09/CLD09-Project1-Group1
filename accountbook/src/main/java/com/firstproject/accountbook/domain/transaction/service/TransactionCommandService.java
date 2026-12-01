@@ -102,9 +102,9 @@ public class TransactionCommandService {
 
     // account 리턴해주는 메서드
     private Account returnAccount(CustomUserDetails principal){
-        User userId = userRepository.findByEmail(principal.getEmail())
+        User user = userRepository.findByEmail(principal.getEmail())
                 .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
-        return accountRepository.findByUserId(userId)
+        return accountRepository.findByUser(user)
                 .orElseThrow(() -> new BusinessException(ErrorCode.ACCOUNT_NOT_FOUND)); //findByUserId 추가해야 할듯
     }
 }

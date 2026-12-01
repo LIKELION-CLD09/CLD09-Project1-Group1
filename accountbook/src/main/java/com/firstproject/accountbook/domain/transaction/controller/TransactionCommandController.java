@@ -30,7 +30,7 @@ public class TransactionCommandController {
     }
 
     @Operation(summary = "거래 내역 단건 조회", description = "거래 내역을 단건 조회합니다.")
-    @GetMapping
+    @GetMapping("/{id}")
     public ApiResponse<TransactionSingleResponseDto> getTransaction(@AuthenticationPrincipal CustomUserDetails principal,
                                                                     @NotNull @PathVariable Long id) {
 
@@ -38,7 +38,7 @@ public class TransactionCommandController {
     }
 
     @Operation(summary = "거래내역 수정", description = "기존 거래내역의 금액, 내용 등을 수정합니다.")
-    @PutMapping
+    @PutMapping("/{id}")
     public ApiResponse<Long> updateTransaction(@AuthenticationPrincipal CustomUserDetails principal,
                                                @NotNull @PathVariable Long id,
                                                @Valid @RequestBody TransactionCommandDto request) {
@@ -47,7 +47,7 @@ public class TransactionCommandController {
     }
 
     @Operation(summary = "거래내역 삭제", description = "특정 거래내역을 삭제합니다.")
-    @DeleteMapping
+    @DeleteMapping("/{id}")
     public ApiResponse<Long> deleteTransaction(@AuthenticationPrincipal CustomUserDetails principal,
                                                @NonNull @PathVariable Long id) {
 
