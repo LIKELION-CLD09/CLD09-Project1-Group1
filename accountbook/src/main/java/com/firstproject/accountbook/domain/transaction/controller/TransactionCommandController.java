@@ -1,12 +1,14 @@
 package com.firstproject.accountbook.domain.transaction.controller;
 
 import com.firstproject.accountbook.domain.transaction.dto.TransactionCommandDto;
+import com.firstproject.accountbook.domain.transaction.dto.TransactionSingleResponseDto;
 import com.firstproject.accountbook.domain.transaction.service.TransactionCommandService;
 import com.firstproject.accountbook.global.common.ApiResponse;
 import com.firstproject.accountbook.global.security.CustomUserDetails;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotNull;
 import lombok.NonNull;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -27,10 +29,19 @@ public class TransactionCommandController {
         return ApiResponse.ok(transactionCommandService.createTransaction(principal, request));
     }
 
-    @Operation(summary = "거래내역 수정", description = "기존 거래내역의 금액, 내용 등을 수정합니다.")
+    @Operation(summary = "거래 내역 단건 조회", description = "거래 내역을 단건 조회합니다.")
     @GetMapping
+    public ApiResponse<TransactionSingleResponseDto> getTransaction(@AuthenticationPrincipal CustomUserDetails principal,
+                                                                    @NotNull @PathVariable Long id,
+                                                                    @Valid @RequestBody TransactionCommandDto request) {
+
+        return ApiResponse.ok(transactionCommandService.getTransaction(principal, id, request));
+    }
+
+    @Operation(summary = "거래내역 수정", description = "기존 거래내역의 금액, 내용 등을 수정합니다.")
+    @PutMapping
     public ApiResponse<Long> updateTransaction(@AuthenticationPrincipal CustomUserDetails principal,
-                                               @NonNull @PathVariable Long id,
+                                               @NotNull @PathVariable Long id,
                                                @Valid @RequestBody TransactionCommandDto request) {
 
         return ApiResponse.ok(transactionCommandService.updateTransaction(principal, id, request));

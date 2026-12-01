@@ -3,6 +3,7 @@ package com.firstproject.accountbook.domain.transaction.service;
 import com.firstproject.accountbook.domain.account.entity.Account;
 import com.firstproject.accountbook.domain.transaction.AccountRepository;
 import com.firstproject.accountbook.domain.transaction.dto.TransactionCommandDto;
+import com.firstproject.accountbook.domain.transaction.dto.TransactionSingleResponseDto;
 import com.firstproject.accountbook.domain.transaction.entity.Transaction;
 import com.firstproject.accountbook.domain.transaction.repository.TransactionRepository;
 import com.firstproject.accountbook.domain.user.entity.User;
@@ -39,13 +40,36 @@ public class TransactionCommandService {
     }
 
     @Transactional
+    public TransactionSingleResponseDto getTransaction(CustomUserDetails principal, Long transactionId, TransactionCommandDto dto){
+        Account account = returnAccount(principal);
+
+        Transaction transaction = transactionRepository.findById(transactionId)
+                .orElseThrow(() -> new EntityNotFoundException("거래 내역을 찾을 수 없습니다.")); //모든 예외로 던짐
+
+        if (!transaction.getAccount().getId().equals(account.getId())) { //접근 권한 확인
+            throw new BusinessException(ErrorCode.ACCESS_DENIED);
+        }
+
+        return TransactionSingleResponseDto.builder()
+                .id(transaction.getId())
+                .date(transaction.getTransactionDate())
+                .category(transaction.getCategory())
+                .type(transaction.getType())
+                .amount(transaction.getAmount())
+                .description(transaction.getDescription())
+                .createdAt(transaction.getCreatedAt())
+                .updatedAt(transaction.getUpdatedAt())
+                .build();
+    }
+
+    @Transactional
     public Long updateTransaction(CustomUserDetails principal, Long transactionId, TransactionCommandDto dto) {
         Account account = returnAccount(principal);
 
         Transaction transaction = transactionRepository.findById(transactionId)
                 .orElseThrow(() -> new EntityNotFoundException("거래 내역을 찾을 수 없습니다.")); //모든 예외로 던짐
 
-        if (!transaction.getAccount().getId().equals(account.getId())) {
+        if (!transaction.getAccount().getId().equals(account.getId())) { //접근 권한 확인
             throw new BusinessException(ErrorCode.ACCESS_DENIED);
         }
 
@@ -67,7 +91,7 @@ public class TransactionCommandService {
         Transaction transaction = transactionRepository.findById(transactionId)
                 .orElseThrow(() -> new EntityNotFoundException("거래 내역을 찾을 수 없습니다.")); //모든 예외로 던짐
 
-        if (!transaction.getAccount().getId().equals(account.getId())) {
+        if (!transaction.getAccount().getId().equals(account.getId())) { //접근 권한 확인
             throw new BusinessException(ErrorCode.ACCESS_DENIED);
         }
 
