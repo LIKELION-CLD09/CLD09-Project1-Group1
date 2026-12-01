@@ -54,5 +54,5 @@ public class Transaction extends BaseTimeEntity {
     private String description; // 거래 상세 메모/설명
 
     @Column(nullable = false)
-    private LocalDate transactionDate; // 실제 거래 발생 일자
+    private String transactionDate; // 실제 거래 발생 일자
 }
