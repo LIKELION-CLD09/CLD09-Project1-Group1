@@ -18,11 +18,11 @@ public class TransactionCommandDto {
     private String category;
 
     @NotNull
-    private TransactionType type;
+    private String type;
 
     @NotNull
     @Positive
     private Long amount;
 
-    private String memo;
+    private String description;
 }
