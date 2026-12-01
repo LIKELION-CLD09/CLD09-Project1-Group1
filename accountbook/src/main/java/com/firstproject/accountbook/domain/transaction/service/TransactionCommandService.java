@@ -1,7 +1,7 @@
 package com.firstproject.accountbook.domain.transaction.service;
 
 import com.firstproject.accountbook.domain.account.entity.Account;
-import com.firstproject.accountbook.domain.transaction.AccountRepository;
+import com.firstproject.accountbook.domain.account.repository.AccountRepository;
 import com.firstproject.accountbook.domain.transaction.dto.TransactionCommandDto;
 import com.firstproject.accountbook.domain.transaction.dto.TransactionSingleResponseDto;
 import com.firstproject.accountbook.domain.transaction.entity.Transaction;
