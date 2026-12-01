@@ -32,10 +32,9 @@ public class TransactionCommandController {
     @Operation(summary = "거래 내역 단건 조회", description = "거래 내역을 단건 조회합니다.")
     @GetMapping
     public ApiResponse<TransactionSingleResponseDto> getTransaction(@AuthenticationPrincipal CustomUserDetails principal,
-                                                                    @NotNull @PathVariable Long id,
-                                                                    @Valid @RequestBody TransactionCommandDto request) {
+                                                                    @NotNull @PathVariable Long id) {
 
-        return ApiResponse.ok(transactionCommandService.getTransaction(principal, id, request));
+        return ApiResponse.ok(transactionCommandService.getTransaction(principal, id));
     }
 
     @Operation(summary = "거래내역 수정", description = "기존 거래내역의 금액, 내용 등을 수정합니다.")

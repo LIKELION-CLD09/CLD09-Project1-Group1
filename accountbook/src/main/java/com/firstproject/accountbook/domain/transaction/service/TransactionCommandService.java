@@ -40,7 +40,7 @@ public class TransactionCommandService {
     }
 
     @Transactional
-    public TransactionSingleResponseDto getTransaction(CustomUserDetails principal, Long transactionId, TransactionCommandDto dto){
+    public TransactionSingleResponseDto getTransaction(CustomUserDetails principal, Long transactionId){
         Account account = returnAccount(principal);
 
         Transaction transaction = transactionRepository.findById(transactionId)
