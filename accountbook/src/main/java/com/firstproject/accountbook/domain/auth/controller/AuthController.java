@@ -12,10 +12,12 @@ import com.firstproject.accountbook.domain.auth.dto.SignupRequest;
 import com.firstproject.accountbook.domain.auth.dto.SignupResponse;
 import com.firstproject.accountbook.domain.auth.service.AuthService;
 import com.firstproject.accountbook.global.common.ApiResponse;
+import com.firstproject.accountbook.global.security.CustomUserDetails;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -46,10 +48,11 @@ public class AuthController {
         return ApiResponse.ok(authService.refresh(request.refreshToken()));
     }
 
-    // 리프레시 토큰을 삭제하여 이후 재발급을 차단
+    // 인증된 회원의 리프레시 토큰을 삭제하여 이후 재발급을 차단
     @PostMapping("/logout")
-    public ApiResponse<Void> logout(@Valid @RequestBody RefreshTokenRequest request) {
-        authService.logout(request.refreshToken());
+    public ApiResponse<Void> logout(@AuthenticationPrincipal CustomUserDetails principal,
+                                    @Valid @RequestBody RefreshTokenRequest request) {
+        authService.logout(principal.getUserId(), request.refreshToken());
         return ApiResponse.ok();
     }
 }

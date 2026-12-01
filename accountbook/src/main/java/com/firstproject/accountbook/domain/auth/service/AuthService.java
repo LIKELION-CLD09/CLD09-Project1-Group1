@@ -81,10 +81,14 @@ public class AuthService {
         return issueTokens(findUserByRefreshToken(refreshToken));
     }
 
-    // 현재 리프레시 토큰을 삭제하며 기존 액세스 토큰은 만료까지 유지
+    // 인증된 회원과 리프레시 토큰의 소유자가 일치할 때 토큰 삭제
     @Transactional
-    public void logout(String refreshToken) {
-        findUserByRefreshToken(refreshToken).updateRefreshToken(null);
+    public void logout(Long userId, String refreshToken) {
+        User user = findUserByRefreshToken(refreshToken);
+        if (!user.getId().equals(userId)) {
+            throw new BusinessException(ErrorCode.INVALID_REFRESH_TOKEN);
+        }
+        user.updateRefreshToken(null);
     }
 
     // 토큰 서명, 만료, 종류와 저장된 토큰의 일치 여부를 확인

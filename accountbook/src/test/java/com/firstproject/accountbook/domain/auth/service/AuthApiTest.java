@@ -222,16 +222,19 @@ class AuthApiTest {
         assertThat(jwtTokenProvider.isRefreshToken(newToken)).isTrue();
 
         for (String endpoint : new String[]{"/api/auth/refresh", "/api/auth/logout"}) {
-            mockMvc.perform(post(endpoint).contentType(MediaType.APPLICATION_JSON).content(tokenJson(oldToken)))
+            mockMvc.perform(post(endpoint).header("Authorization", "Bearer " + access)
+                            .contentType(MediaType.APPLICATION_JSON).content(tokenJson(oldToken)))
                     .andExpect(status().isUnauthorized()).andExpect(jsonPath("$.code").value("A005"));
         }
         assertThat(user.getRefreshToken()).isEqualTo(newToken);
-        mockMvc.perform(post("/api/auth/logout").contentType(MediaType.APPLICATION_JSON).content(tokenJson(newToken)))
+        mockMvc.perform(post("/api/auth/logout").header("Authorization", "Bearer " + access)
+                        .contentType(MediaType.APPLICATION_JSON).content(tokenJson(newToken)))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.success").value(true));
         assertThat(user.getRefreshToken()).isNull();
         mockMvc.perform(post("/api/auth/refresh").contentType(MediaType.APPLICATION_JSON).content(tokenJson(newToken)))
                 .andExpect(status().isUnauthorized()).andExpect(jsonPath("$.code").value("A005"));
-        mockMvc.perform(post("/api/auth/logout").contentType(MediaType.APPLICATION_JSON).content(tokenJson(newToken)))
+        mockMvc.perform(post("/api/auth/logout").header("Authorization", "Bearer " + access)
+                        .contentType(MediaType.APPLICATION_JSON).content(tokenJson(newToken)))
                 .andExpect(status().isUnauthorized()).andExpect(jsonPath("$.code").value("A005"));
         mockMvc.perform(get("/api/protected/auth-test").header("Authorization", "Bearer " + access))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.data").value(user.getEmail()));
@@ -255,6 +258,10 @@ class AuthApiTest {
         assertThat(firstRefresh).isNotEqualTo(secondRefresh);
         mockMvc.perform(post("/api/auth/refresh").contentType(MediaType.APPLICATION_JSON).content(tokenJson(firstRefresh)))
                 .andExpect(status().isUnauthorized()).andExpect(jsonPath("$.code").value("A005"));
+        mockMvc.perform(post("/api/auth/logout").header("Authorization", "Bearer " + firstAccess)
+                        .contentType(MediaType.APPLICATION_JSON).content(tokenJson(firstRefresh)))
+                .andExpect(status().isUnauthorized()).andExpect(jsonPath("$.code").value("A005"));
+        assertThat(user.getRefreshToken()).isEqualTo(secondRefresh);
         mockMvc.perform(get("/api/protected/auth-test").header("Authorization", "Bearer " + firstAccess))
                 .andExpect(status().isOk());
     }
@@ -262,6 +269,9 @@ class AuthApiTest {
     // 위조, 만료, 잘못된 종류와 누락된 토큰이 거부되는지 확인
     @Test
     void refreshAndLogoutRejectInvalidTokens() throws Exception {
+        User user = User.builder().id(1L).email("user@example.com").build();
+        given(userRepository.findByEmail(user.getEmail())).willReturn(Optional.of(user));
+        String access = jwtTokenProvider.createAccessToken(1L, user.getEmail());
         JwtTokenProvider expiredProvider = new JwtTokenProvider(
                 "test-jwt-secret-key-for-accountbook-project-256bit-minimum",
                 3600000, -10000, userDetailsService);
@@ -277,12 +287,52 @@ class AuthApiTest {
         };
         for (String endpoint : new String[]{"/api/auth/refresh", "/api/auth/logout"}) {
             for (String token : invalidTokens) {
-                mockMvc.perform(post(endpoint).contentType(MediaType.APPLICATION_JSON).content(tokenJson(token)))
+                mockMvc.perform(post(endpoint).header("Authorization", "Bearer " + access)
+                                .contentType(MediaType.APPLICATION_JSON).content(tokenJson(token)))
                         .andExpect(status().isUnauthorized()).andExpect(jsonPath("$.code").value("A005"));
             }
-            mockMvc.perform(post(endpoint).contentType(MediaType.APPLICATION_JSON).content("{}"))
+            mockMvc.perform(post(endpoint).header("Authorization", "Bearer " + access)
+                            .contentType(MediaType.APPLICATION_JSON).content("{}"))
                     .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("C001"));
         }
+    }
+
+    // 로그아웃은 유효한 액세스 토큰 헤더가 필수
+    @Test
+    void logoutRequiresValidAccessToken() throws Exception {
+        JwtTokenProvider expiredProvider = new JwtTokenProvider(
+                "test-jwt-secret-key-for-accountbook-project-256bit-minimum",
+                -10000, 604800000, userDetailsService);
+        String refresh = jwtTokenProvider.createRefreshToken(1L, "user@example.com");
+        mockMvc.perform(post("/api/auth/logout").contentType(MediaType.APPLICATION_JSON).content(tokenJson(refresh)))
+                .andExpect(status().isUnauthorized()).andExpect(jsonPath("$.code").value("A001"));
+        for (String token : new String[]{"invalid.jwt.token", refresh}) {
+            mockMvc.perform(post("/api/auth/logout").header("Authorization", "Bearer " + token)
+                            .contentType(MediaType.APPLICATION_JSON).content(tokenJson(refresh)))
+                    .andExpect(status().isUnauthorized()).andExpect(jsonPath("$.code").value("A003"));
+        }
+        String expiredAccess = expiredProvider.createAccessToken(1L, "user@example.com");
+        mockMvc.perform(post("/api/auth/logout").header("Authorization", "Bearer " + expiredAccess)
+                        .contentType(MediaType.APPLICATION_JSON).content(tokenJson(refresh)))
+                .andExpect(status().isUnauthorized()).andExpect(jsonPath("$.code").value("A004"));
+        verify(userRepository, never()).findByIdForUpdate(any());
+    }
+
+    // 다른 회원의 리프레시 토큰으로 로그아웃할 수 없음
+    @Test
+    void logoutRejectsAnotherUsersRefreshToken() throws Exception {
+        User authenticated = User.builder().id(1L).email("one@example.com").build();
+        User other = User.builder().id(2L).email("two@example.com").build();
+        String access = jwtTokenProvider.createAccessToken(authenticated.getId(), authenticated.getEmail());
+        String refresh = jwtTokenProvider.createRefreshToken(other.getId(), other.getEmail());
+        other.updateRefreshToken(refresh);
+        given(userRepository.findByEmail(authenticated.getEmail())).willReturn(Optional.of(authenticated));
+        given(userRepository.findByIdForUpdate(other.getId())).willReturn(Optional.of(other));
+
+        mockMvc.perform(post("/api/auth/logout").header("Authorization", "Bearer " + access)
+                        .contentType(MediaType.APPLICATION_JSON).content(tokenJson(refresh)))
+                .andExpect(status().isUnauthorized()).andExpect(jsonPath("$.code").value("A005"));
+        assertThat(other.getRefreshToken()).isEqualTo(refresh);
     }
 
     // 테스트용 리프레시 토큰 요청 본문 생성

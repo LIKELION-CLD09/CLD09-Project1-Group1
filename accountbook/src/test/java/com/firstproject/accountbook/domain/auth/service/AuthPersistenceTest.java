@@ -103,7 +103,7 @@ class AuthPersistenceTest {
             LoginResponse winner = firstResult != null ? firstResult : secondResult;
             assertThat(userRepository.findById(signup.userId()).orElseThrow().getRefreshToken())
                     .isEqualTo(winner.refreshToken()).isNotEqualTo(login.refreshToken());
-            authService.logout(winner.refreshToken());
+            authService.logout(signup.userId(), winner.refreshToken());
             assertThat(userRepository.findById(signup.userId()).orElseThrow().getRefreshToken()).isNull();
         } finally {
             executor.shutdownNow();

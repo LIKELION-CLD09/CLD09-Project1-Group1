@@ -67,6 +67,7 @@ public class SecurityConfig {
                 )
                 // URL 경로별 접근 권한 설정
                 .authorizeHttpRequests(auth -> auth
+                        .requestMatchers("/api/auth/logout").authenticated() // 로그아웃은 액세스 토큰 인증 필수
                         .requestMatchers(
                                 "/api/auth/**",    // 회원가입, 로그인, 토큰 재발급 등 인증 API 허용
                                 "/swagger-ui/**",  // Swagger UI 정적 리소스 허용
