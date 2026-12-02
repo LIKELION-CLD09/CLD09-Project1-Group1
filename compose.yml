@@ -84,13 +84,31 @@ services:
         condition: service_healthy
 
 # ==========================================
-# 3. 데이터 영구 저장을 위한 볼륨 정의
+# 3. Next.js 프론트엔드 서비스
+# ==========================================
+  frontend:
+    build:
+      context: ../CLD09-Project1-Group1-Frontend
+      dockerfile: Dockerfile
+      args:
+        # 브라우저에서 접근하는 백엔드 주소 (빌드 시 적용)
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL}
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    networks:
+      - accountbook-net
+    depends_on:
+      - backend
+
+# ==========================================
+# 4. 데이터 영구 저장을 위한 볼륨 정의
 # ==========================================
 volumes:
   mysql-data:
 
 # ==========================================
-# 4. 컨테이너 간 통신을 위한 네트워크 정의
+# 5. 컨테이너 간 통신을 위한 네트워크 정의
 # ==========================================
 networks:
   accountbook-net:
