@@ -3,7 +3,7 @@
 작성자: 최용건
 설명: BCrypt의 입력 제한에 맞춰 비밀번호의 UTF-8 바이트 길이와 최소 문자 수를 검증한다.
 */
-package com.firstproject.accountbook.domain.auth.dto;
+package com.firstproject.accountbook.global.validation;
 
 import jakarta.validation.Constraint;
 import jakarta.validation.Payload;

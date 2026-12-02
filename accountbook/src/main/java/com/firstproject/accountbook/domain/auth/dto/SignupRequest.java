@@ -5,6 +5,7 @@
 */
 package com.firstproject.accountbook.domain.auth.dto;
 
+import com.firstproject.accountbook.global.validation.PasswordByteLimit;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
