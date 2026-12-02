@@ -9,6 +9,7 @@ import com.firstproject.accountbook.domain.user.repository.UserRepository;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -28,13 +29,19 @@ private final UserRepository userRepository;
     private final TransactionRepository transactionRepository;
     private final PasswordEncoder passwordEncoder;
 
-    private static final String TEST_EMAIL = "project1test@example.com";
-    private static final String PHONE_NUMBER = "01011111111";
+    @Value("${TEST_USER_EMAIL:project1test@example.com}")
+    private String testEmail;
+
+    @Value("${TEST_USER_PHONE:01011111111}")
+    private String testPhoneNumber;
+
+    @Value("${TEST_USER_PASSWORD:test1234}")
+    private String testPassword;
 
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
-        User testUser = userRepository.findByEmail(TEST_EMAIL)
+        User testUser = userRepository.findByEmail(testEmail)
                 .orElseGet(this::createTestUser);
 
         Account testAccount = accountRepository.findByUser(testUser)
@@ -55,15 +62,15 @@ private final UserRepository userRepository;
         }
 
         transactionRepository.saveAll(transactions);
-        log.info("테스트 계정({}) 및 9~12월 거래내역 {}건 자동 삽입 완료", TEST_EMAIL, transactions.size());
+        log.info("테스트 계정({}) 및 9~12월 거래내역 {}건 자동 삽입 완료", testEmail, transactions.size());
     }
 
     private User createTestUser() {
         User user = User.builder()
-                .email(TEST_EMAIL)
-                .password(passwordEncoder.encode("test1234"))
+                .email(testEmail)
+                .password(passwordEncoder.encode(testPassword))
                 .name("tester")
-                .phoneNumber(PHONE_NUMBER)
+                .phoneNumber(testPhoneNumber)
                 .build();
         return userRepository.save(user);
     }
