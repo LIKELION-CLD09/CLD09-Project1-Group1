@@ -42,13 +42,9 @@ public class TransactionCommandService {
     @Transactional
     public TransactionSingleResponseDto getTransaction(CustomUserDetails principal, Long transactionId){
         Account account = returnAccount(principal);
+        Transaction transaction = returnTransaction(transactionId);
 
-        Transaction transaction = transactionRepository.findById(transactionId)
-                .orElseThrow(() -> new EntityNotFoundException("거래 내역을 찾을 수 없습니다.")); //모든 예외로 던짐
-
-        if (!transaction.getAccount().getId().equals(account.getId())) { //접근 권한 확인
-            throw new BusinessException(ErrorCode.ACCESS_DENIED);
-        }
+        isOwner(transaction, account);
 
         return TransactionSingleResponseDto.builder()
                 .id(transaction.getId())
@@ -65,13 +61,9 @@ public class TransactionCommandService {
     @Transactional
     public Long updateTransaction(CustomUserDetails principal, Long transactionId, TransactionCommandDto dto) {
         Account account = returnAccount(principal);
+        Transaction transaction = returnTransaction(transactionId);
 
-        Transaction transaction = transactionRepository.findById(transactionId)
-                .orElseThrow(() -> new EntityNotFoundException("거래 내역을 찾을 수 없습니다.")); //모든 예외로 던짐
-
-        if (!transaction.getAccount().getId().equals(account.getId())) { //접근 권한 확인
-            throw new BusinessException(ErrorCode.ACCESS_DENIED);
-        }
+        isOwner(transaction, account);
 
         transaction.update(
                 dto.getAmount(),
@@ -87,13 +79,9 @@ public class TransactionCommandService {
     @Transactional
     public Long deleteTransaction(CustomUserDetails principal, Long transactionId){
         Account account = returnAccount(principal);
+        Transaction transaction = returnTransaction(transactionId);
 
-        Transaction transaction = transactionRepository.findById(transactionId)
-                .orElseThrow(() -> new EntityNotFoundException("거래 내역을 찾을 수 없습니다.")); //모든 예외로 던짐
-
-        if (!transaction.getAccount().getId().equals(account.getId())) { //접근 권한 확인
-            throw new BusinessException(ErrorCode.ACCESS_DENIED);
-        }
+        isOwner(transaction, account); // 자기 계좌인지 확인
 
         transactionRepository.delete(transaction);
 
@@ -106,5 +94,17 @@ public class TransactionCommandService {
                 .orElseThrow(() -> new BusinessException(ErrorCode.USER_NOT_FOUND));
         return accountRepository.findByUser(user)
                 .orElseThrow(() -> new BusinessException(ErrorCode.ACCOUNT_NOT_FOUND)); //findByUserId 추가해야 할듯
+    }
+
+    // transaction 리턴해주는 메서드
+    private Transaction returnTransaction(Long transactionId){
+        return transactionRepository.findById(transactionId)
+                .orElseThrow(() -> new EntityNotFoundException("거래 내역을 찾을 수 없습니다.")); //모든 예외로 던짐
+    }
+
+    private void isOwner(Transaction transaction, Account account){
+        if (!transaction.getAccount().getId().equals(account.getId())) { //접근 권한 확인
+            throw new BusinessException(ErrorCode.ACCESS_DENIED);
+        }
     }
 }

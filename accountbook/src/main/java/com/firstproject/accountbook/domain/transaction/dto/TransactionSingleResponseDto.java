@@ -1,12 +1,12 @@
 package com.firstproject.accountbook.domain.transaction.dto;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 import lombok.*;
 
 import java.time.LocalDateTime;
 
-@RequiredArgsConstructor
 @AllArgsConstructor
 @Getter
 @Builder
@@ -29,6 +29,8 @@ public class TransactionSingleResponseDto {
 
     private String description;
 
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private LocalDateTime createdAt;
+    @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private LocalDateTime updatedAt;
 }
