@@ -28,7 +28,7 @@ private final UserRepository userRepository;
     private final TransactionRepository transactionRepository;
     private final PasswordEncoder passwordEncoder;
 
-    private static final String TEST_EMAIL = "test@example.com";
+    private static final String TEST_EMAIL = "project1test@example.com";
 
     @Override
     @Transactional
@@ -62,7 +62,7 @@ private final UserRepository userRepository;
                 .email(TEST_EMAIL)
                 .password(passwordEncoder.encode("test1234"))
                 .name("tester")
-                .phoneNumber("01012341234")
+                .phoneNumber("01011111111")
                 .build();
         return userRepository.save(user);
     }
