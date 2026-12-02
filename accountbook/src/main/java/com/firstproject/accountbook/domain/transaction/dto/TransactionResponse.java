@@ -4,8 +4,10 @@ import java.time.LocalDateTime;
 import com.fasterxml.jackson.annotation.JsonFormat;
 import com.firstproject.accountbook.domain.transaction.entity.Transaction;
 import lombok.Getter;
+import lombok.Builder;
 
 @Getter 
+@Builder 
 public class TransactionResponse {
 
     private final Long id;
@@ -20,17 +22,16 @@ public class TransactionResponse {
     @JsonFormat(pattern = "yyyy-MM-dd HH:mm:ss")
     private final LocalDateTime updatedAt;
 
-    public TransactionResponse(Transaction transaction) {
-        this.id = transaction.getId();
-        this.date = transaction.getTransactionDate();
-        this.category = transaction.getCategory();
-        this.type = transaction.getType();
-        this.amount = transaction.getAmount();
-        this.memo = transaction.getDescription();
-        this.createdAt = transaction.getCreatedAt();
-        this.updatedAt = transaction.getUpdatedAt();
-    }
     public static TransactionResponse from (Transaction transaction) {
-        return new TransactionResponse(transaction);
+        return TransactionResponse.builder()
+            .id(transaction.getId())
+            .date(transaction.getTransactionDate())
+            .category (transaction.getCategory())
+            .type(transaction.getType())
+            .amount(transaction.getAmount())
+            .memo(transaction.getDescription())
+            .createdAt(transaction.getCreatedAt())
+            .updatedAt(transaction.getUpdatedAt())
+            .build();
     }
 }
